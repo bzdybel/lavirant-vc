@@ -1,0 +1,5 @@
+dist
+node_modules
+package-lock.json
+attached_assets
+client/src/components/ui
