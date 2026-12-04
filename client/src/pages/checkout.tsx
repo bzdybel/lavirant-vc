@@ -10,8 +10,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useLocation } from "wouter";
 import { Separator } from "@/components/ui/separator";
 import { ChevronLeft, ShieldCheck, TruckIcon } from "lucide-react";
-import Navbar from "@/components/navbar";
-import Footer from "@/components/footer";
+import { PageLayout } from "@/components/layout/page-layout";
 
 const PRODUCT_SLUG = "lavirant";
 
@@ -125,9 +124,8 @@ export default function Checkout() {
 
   if (failed) {
     return (
-      <div className="min-h-screen">
-        <Navbar />
-        <div className="container max-w-3xl mx-auto px-4 py-12">
+      <PageLayout>
+        <div className="container max-w-3xl mx-auto px-4 pt-32 pb-12">
           <Card>
             <CardHeader>
               <CardTitle>Checkout Unavailable</CardTitle>
@@ -140,15 +138,13 @@ export default function Checkout() {
             </CardFooter>
           </Card>
         </div>
-        <Footer />
-      </div>
+      </PageLayout>
     );
   }
 
   return (
-    <div className="min-h-screen">
-      <Navbar />
-      <div className="container max-w-3xl mx-auto px-4 py-12">
+    <PageLayout>
+      <div className="container max-w-3xl mx-auto px-4 pt-32 pb-12">
         <Button 
           variant="ghost" 
           className="mb-6" 
@@ -197,7 +193,6 @@ export default function Checkout() {
           </CardContent>
         </Card>
       </div>
-      <Footer />
-    </div>
+    </PageLayout>
   );
 }

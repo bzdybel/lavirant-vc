@@ -4,6 +4,7 @@ import { memoryLocation } from "wouter/memory-location";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CheckoutSessionDto } from "@shared/api";
 import App from "@/App";
+import { mainNav } from "@/config/site";
 
 // Stripe ładuje zewnętrzny skrypt — w testach podmieniamy go na proste atrapy.
 vi.mock("@stripe/stripe-js", () => ({ loadStripe: vi.fn(async () => null) }));
@@ -51,6 +52,23 @@ describe("App routing (smoke)", () => {
       .getAllByRole("link")
       .filter((a) => a.getAttribute("href") === "/checkout");
     expect(orderLinks.length).toBeGreaterThan(0);
+    // Link nie może zawierać przycisku (niepoprawny HTML, dwa elementy w kolejności Tab).
+    for (const link of orderLinks) expect(link.querySelector("button")).toBeNull();
+  });
+
+  it("każdy link menu prowadzi do istniejącej sekcji strony głównej", async () => {
+    const { container } = renderAt("/");
+
+    const anchors = new Set(
+      screen
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href") ?? "")
+        .filter((href) => href.startsWith("/#")),
+    );
+    expect(anchors.size).toBe(mainNav.length);
+    for (const href of Array.from(anchors)) {
+      expect(container.querySelector(`[id="${href.slice(2)}"]`), href).not.toBeNull();
+    }
   });
 
   it("pokazuje błąd na /checkout, gdy serwer nie może rozpocząć płatności", async () => {
@@ -96,6 +114,10 @@ describe("App routing (smoke)", () => {
   it("renderuje 404 dla nieznanej ścieżki", async () => {
     renderAt("/nie-istnieje");
 
-    expect(screen.getByRole("heading", { name: "404 Page Not Found" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Nie znaleziono strony" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Wróć na stronę główną" })).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
 });
