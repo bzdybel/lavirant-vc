@@ -10,7 +10,21 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      fontFamily: {
+        display: ['"Playfair Display"', "serif"],
+      },
       colors: {
+        // Paleta marki Lavirant
+        navy: {
+          DEFAULT: "#101538",
+          light: "#192056",
+          mid: "#141b42",
+          dark: "#0c102e",
+        },
+        gold: {
+          DEFAULT: "#f7cb2c",
+          dark: "#e69211",
+        },
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {

@@ -1,70 +1,63 @@
-import express, { type Request, Response, NextFunction } from "express";
-import { registerRoutes } from "./routes";
-import { setupVite, serveStatic, log } from "./vite";
+// Composition root: jedyne miejsce, które zna konkretne implementacje i składa zależności.
+import { createServer } from "http";
+import { createApp } from "./app";
+import { loadEnv } from "./config/env";
+import { CURRENCY, PRODUCTS, SHIPPING_FEE } from "./config/shop";
+import { connectDatabase } from "./db/client";
+import { log } from "./log";
+import { CheckoutService } from "./modules/orders/checkout.service";
+import { DrizzleOrderRepository } from "./modules/orders/order.repository";
+import { DisabledPaymentGateway } from "./modules/payments/disabled.gateway";
+import type { PaymentGateway } from "./modules/payments/payment.gateway";
+import { StripePaymentGateway } from "./modules/payments/stripe.gateway";
+import { StaticProductRepository } from "./modules/products/product.repository";
+import { serveStatic } from "./static";
 
-const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+async function main() {
+  const env = loadEnv();
+  const { db } = await connectDatabase(env.DATABASE_URL);
 
-app.use((req, res, next) => {
-  const start = Date.now();
-  const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
-
-  res.on("finish", () => {
-    const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      if (logLine.length > 80) {
-        logLine = logLine.slice(0, 79) + "…";
-      }
-
-      log(logLine);
-    }
-  });
-
-  next();
-});
-
-(async () => {
-  const server = await registerRoutes(app);
-
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-    throw err;
-  });
-
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
-  if (app.get("env") === "development") {
-    await setupVite(app, server);
-  } else {
-    serveStatic(app);
+  const payments: PaymentGateway =
+    env.STRIPE_SECRET_KEY && env.STRIPE_PUBLISHABLE_KEY
+      ? new StripePaymentGateway({
+          secretKey: env.STRIPE_SECRET_KEY,
+          publishableKey: env.STRIPE_PUBLISHABLE_KEY,
+          webhookSecret: env.STRIPE_WEBHOOK_SECRET,
+        })
+      : new DisabledPaymentGateway();
+  if (payments instanceof DisabledPaymentGateway) {
+    log("Stripe keys missing — payments are disabled", "config");
   }
 
-  // ALWAYS serve the app on port 5000
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-  const port = 5000;
-  server.listen({
-    port,
-    host: "0.0.0.0",
-    reusePort: true,
-  }, () => {
-    log(`serving on port ${port}`);
+  const products = new StaticProductRepository(PRODUCTS);
+  const orders = new DrizzleOrderRepository(db);
+  const checkout = new CheckoutService(products, orders, payments, {
+    currency: CURRENCY,
+    shippingFee: SHIPPING_FEE,
   });
-})();
+
+  const server = createServer();
+  const isDev = env.NODE_ENV === "development";
+  const app = await createApp(
+    { products, payments, checkout, currency: CURRENCY },
+    async (app) => {
+      if (isDev) {
+        const { setupVite } = await import("./vite");
+        await setupVite(app, server);
+      } else {
+        serveStatic(app);
+      }
+    },
+    { csp: !isDev, trustProxy: env.TRUST_PROXY },
+  );
+  server.on("request", app);
+
+  server.listen({ port: env.PORT, host: "0.0.0.0" }, () => {
+    log(`serving on port ${env.PORT}`);
+  });
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

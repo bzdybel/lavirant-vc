@@ -1,50 +1,36 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
-    <title>Lavirant: Najlepsza Gra dla Miłośników Historii</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-    <style>
-      html {
-        scroll-behavior: smooth;
-      }
-      
-      .font-playfair {
-        font-family: 'Playfair Display', serif;
-      }
-      
-      .font-inter {
-        font-family: 'Inter', sans-serif;
-      }
-      
-      .font-montserrat {
-        font-family: 'Montserrat', sans-serif;
-      }
-      
-      /* Custom scrollbar for browsers that support it */
-      ::-webkit-scrollbar {
-        width: 8px;
-      }
-      
-      ::-webkit-scrollbar-track {
-        background: #e2e8f0;
-      }
-      
-      ::-webkit-scrollbar-thumb {
-        background: #64748b;
-        border-radius: 4px;
-      }
-      
-      ::-webkit-scrollbar-thumb:hover {
-        background: #475569;
-      }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lavirant — gra towarzyska o przekonywaniu i głosowaniu</title>
+    <meta
+      name="description"
+      content="Lavirant to wciągająca gra towarzyska dla 5–8 graczy, w której dyskusja, przekonywanie i tajne głosowanie decydują o zwycięstwie."
+    />
+    <meta name="theme-color" content="#101538" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lavirant" />
+    <meta property="og:locale" content="pl_PL" />
+    <meta property="og:title" content="Lavirant — gra towarzyska o przekonywaniu i głosowaniu" />
+    <meta
+      property="og:description"
+      content="Dyskutuj, przekonuj i głosuj w tajemnicy. Gra dla 5–8 graczy od 13 lat, około 45 minut."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- og:url i og:image dokleja przy buildzie wtyczka siteUrlMeta (vite.config.ts). -->
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <!-- This is a replit script which adds a banner on the top of the page when opened in development mode outside the replit environment -->
-    <script type="text/javascript" src="https://replit.com/public/js/replit-dev-banner.js"></script>
   </body>
 </html>

@@ -1,15 +1,15 @@
-import Navbar from "@/components/navbar";
-import HeroSection from "@/components/hero-section";
-import HowToPlay from "@/components/how-to-play";
-import Footer from "@/components/footer";
+import { PageLayout } from "@/components/layout/page-layout";
+import { HeroSection } from "@/features/landing/sections/hero-section";
+import { GameplaySection } from "@/features/landing/sections/gameplay-section";
+import { useScrollToHash } from "@/hooks/use-scroll-to-hash";
 
 export default function Home() {
+  useScrollToHash();
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-background">
-      <Navbar />
+    <PageLayout>
       <HeroSection />
-      <HowToPlay />
-      <Footer />
-    </div>
+      <GameplaySection />
+    </PageLayout>
   );
 }
