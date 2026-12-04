@@ -28,28 +28,6 @@
   --radius: 0.5rem;
 }
 
-.dark {
-  --background: 230 75% 5%;
-  --foreground: 0 0% 98%;
-  --muted: 230 30% 15%;
-  --muted-foreground: 230 30% 70%;
-  --popover: 230 75% 5%;
-  --popover-foreground: 0 0% 98%;
-  --card: 230 75% 5%;
-  --card-foreground: 0 0% 98%;
-  --border: 230 30% 15%;
-  --input: 230 30% 15%;
-  --primary: 230 75% 50%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 45 90% 50%;
-  --secondary-foreground: 45 10% 20%;
-  --accent: 230 50% 30%;
-  --accent-foreground: 0 0% 98%;
-  --destructive: 0 63% 30%;
-  --destructive-foreground: 0 0% 98%;
-  --ring: 230 30% 70%;
-  --radius: 0.5rem;
-}
 
 @layer base {
   * {

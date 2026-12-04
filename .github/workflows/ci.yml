@@ -39,3 +39,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Odtwarza instalację z deployu (npm ci --omit=dev) i sprawdza, że serwer wstaje.
+      - name: Production start smoke test
+        run: |
+          npm prune --omit=dev
+          NODE_ENV=production timeout 5 node dist/index.js || [ $? -eq 124 ]
