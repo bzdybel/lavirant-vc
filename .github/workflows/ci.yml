@@ -12,6 +12,19 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Clone repository
         uses: actions/checkout@v4
@@ -31,17 +44,25 @@ jobs:
       - name: Test
         run: npm test
 
-      # TODO(etap 2): usunąć continue-on-error po naprawie znanych błędów typów
-      # (brakujące metody storage, wersja API Stripe, allowedHosts w server/vite.ts).
       - name: Type check
         run: npm run check
-        continue-on-error: true
 
       - name: Build
         run: npm run build
 
-      # Odtwarza instalację z deployu (npm ci --omit=dev) i sprawdza, że serwer wstaje.
+      # Odtwarza instalację z deployu (npm ci --omit=dev) i sprawdza, że serwer
+      # wstaje i stosuje migracje na prawdziwym Postgresie.
       - name: Production start smoke test
+        env:
+          NODE_ENV: production
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+          STRIPE_SECRET_KEY: sk_test_dummy
+          STRIPE_PUBLISHABLE_KEY: pk_test_dummy
+          STRIPE_WEBHOOK_SECRET: whsec_dummy
         run: |
           npm prune --omit=dev
-          NODE_ENV=production timeout 5 node dist/index.js || [ $? -eq 124 ]
+          node dist/index.js &
+          for _ in $(seq 1 30); do curl -fs localhost:5000/api/products > /dev/null && break; sleep 0.5; done
+          curl -fsS localhost:5000/api/products
+          curl -fsS localhost:5000/ | grep -q '<div id="root">'
+          kill %1

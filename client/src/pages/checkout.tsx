@@ -1,32 +1,27 @@
 import { useStripe, Elements, PaymentElement, useElements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { CheckoutSessionDto, OrderSummaryDto } from "@shared/api";
 import { apiRequest } from "@/lib/queryClient";
+import { formatPrice } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLocation } from "wouter";
 import { Separator } from "@/components/ui/separator";
-import { ChevronLeft, Check, ShieldCheck, TruckIcon, CreditCard } from "lucide-react";
+import { ChevronLeft, ShieldCheck, TruckIcon } from "lucide-react";
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
 
-// Make sure to call `loadStripe` outside of a component's render to avoid
-// recreating the `Stripe` object on every render.
-if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
-  console.warn('Missing Stripe public key. Checkout will not work.');
-}
+const PRODUCT_SLUG = "lavirant";
 
-const stripePromise = import.meta.env.VITE_STRIPE_PUBLIC_KEY 
-  ? loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY) 
-  : null;
-
-const CheckoutForm = ({ amount, productName }: { amount: number, productName: string }) => {
+const CheckoutForm = ({ summary }: { summary: OrderSummaryDto }) => {
   const stripe = useStripe();
   const elements = useElements();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
-  const [location, navigate] = useLocation();
+  const [, navigate] = useLocation();
+  const price = (amount: number) => formatPrice(amount, summary.currency);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,23 +48,14 @@ const CheckoutForm = ({ amount, productName }: { amount: number, productName: st
       });
       setIsProcessing(false);
     } else if (paymentIntent && paymentIntent.status === 'succeeded') {
+      // Status zamówienia ustawia serwer na podstawie webhooka Stripe.
       toast({
         title: "Payment Successful",
         description: "Thank you for your purchase!",
       });
-      
-      // Create order record
-      try {
-        await apiRequest("POST", "/api/orders", {
-          productId: 1, // Assuming we have product IDs
-          quantity: 1,
-          paymentIntentId: paymentIntent.id
-        });
-        
-        setTimeout(() => navigate('/'), 2000);
-      } catch (err) {
-        console.error("Failed to create order:", err);
-      }
+      setTimeout(() => navigate('/'), 2000);
+    } else {
+      setIsProcessing(false);
     }
   };
 
@@ -80,16 +66,16 @@ const CheckoutForm = ({ amount, productName }: { amount: number, productName: st
       <div className="space-y-2">
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Subtotal</span>
-          <span>${(amount - 4.99).toFixed(2)}</span>
+          <span>{price(summary.subtotal)}</span>
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Shipping</span>
-          <span>$4.99</span>
+          <span>{price(summary.shipping)}</span>
         </div>
         <Separator />
         <div className="flex justify-between font-medium">
           <span>Total</span>
-          <span>${amount.toFixed(2)}</span>
+          <span>{price(summary.total)}</span>
         </div>
       </div>
       
@@ -98,7 +84,7 @@ const CheckoutForm = ({ amount, productName }: { amount: number, productName: st
         disabled={!stripe || isProcessing} 
         className="w-full bg-primary-900 hover:bg-primary-700"
       >
-        {isProcessing ? "Processing..." : `Pay $${amount.toFixed(2)}`}
+        {isProcessing ? "Processing..." : `Pay ${price(summary.total)}`}
       </Button>
       
       <div className="flex flex-col space-y-2 mt-4">
@@ -108,7 +94,7 @@ const CheckoutForm = ({ amount, productName }: { amount: number, productName: st
         </div>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <TruckIcon className="h-4 w-4" />
-          <span>Free shipping on orders over $50</span>
+          <span>Shipping: {price(summary.shipping)}</span>
         </div>
       </div>
     </form>
@@ -116,38 +102,37 @@ const CheckoutForm = ({ amount, productName }: { amount: number, productName: st
 };
 
 export default function Checkout() {
-  const [clientSecret, setClientSecret] = useState("");
-  const [productInfo, setProductInfo] = useState({
-    name: "Chrono Quest: Deluxe Edition",
-    price: 59.99,
-    image: "https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09"
-  });
+  const [session, setSession] = useState<CheckoutSessionDto | null>(null);
+  const [failed, setFailed] = useState(false);
   const [, navigate] = useLocation();
 
   useEffect(() => {
-    // Create PaymentIntent as soon as the page loads
-    if (stripePromise) {
-      apiRequest("POST", "/api/create-payment-intent", { amount: productInfo.price })
-        .then((res) => res.json())
-        .then((data) => {
-          setClientSecret(data.clientSecret);
-        })
-        .catch(err => {
-          console.error("Error creating payment intent:", err);
-        });
-    }
-  }, [productInfo.price]);
+    // Kwotę wylicza serwer — klient wysyła tylko produkt i ilość.
+    apiRequest("POST", "/api/checkout", { productSlug: PRODUCT_SLUG, quantity: 1 })
+      .then((res) => res.json() as Promise<CheckoutSessionDto>)
+      .then(setSession)
+      .catch((err) => {
+        console.error("Error starting checkout:", err);
+        setFailed(true);
+      });
+  }, []);
 
-  if (!stripePromise) {
+  const publishableKey = session?.publishableKey;
+  const stripePromise = useMemo(
+    () => (publishableKey ? loadStripe(publishableKey) : null),
+    [publishableKey],
+  );
+
+  if (failed) {
     return (
       <div className="min-h-screen">
         <Navbar />
         <div className="container max-w-3xl mx-auto px-4 py-12">
           <Card>
             <CardHeader>
-              <CardTitle>Payment Configuration Error</CardTitle>
+              <CardTitle>Checkout Unavailable</CardTitle>
               <CardDescription>
-                Stripe payment is not properly configured. Please contact support.
+                We couldn't start the checkout. Please try again later or contact support.
               </CardDescription>
             </CardHeader>
             <CardFooter>
@@ -179,25 +164,29 @@ export default function Checkout() {
             <CardDescription>Complete your purchase</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col lg:flex-row gap-6 mb-8">
-              <div className="flex gap-4 items-center">
-                <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-md border border-gray-200">
-                  <img 
-                    src={productInfo.image} 
-                    alt={productInfo.name}
-                    className="h-full w-full object-cover object-center"
-                  />
-                </div>
-                <div>
-                  <h3 className="font-medium">{productInfo.name}</h3>
-                  <p className="text-muted-foreground">${productInfo.price.toFixed(2)}</p>
+            {session && (
+              <div className="flex flex-col lg:flex-row gap-6 mb-8">
+                <div className="flex gap-4 items-center">
+                  <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-md border border-gray-200">
+                    <img
+                      src={session.summary.product.image}
+                      alt={session.summary.product.name}
+                      className="h-full w-full object-cover object-center"
+                    />
+                  </div>
+                  <div>
+                    <h3 className="font-medium">{session.summary.product.name}</h3>
+                    <p className="text-muted-foreground">
+                      {formatPrice(session.summary.product.price, session.summary.currency)}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
-            {clientSecret ? (
-              <Elements stripe={stripePromise} options={{ clientSecret }}>
-                <CheckoutForm amount={productInfo.price} productName={productInfo.name} />
+            {session ? (
+              <Elements stripe={stripePromise} options={{ clientSecret: session.clientSecret }}>
+                <CheckoutForm summary={session.summary} />
               </Elements>
             ) : (
               <div className="flex items-center justify-center py-10">

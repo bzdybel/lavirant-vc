@@ -9,8 +9,9 @@ export default tseslint.config(
     ignores: [
       "dist/**",
       "node_modules/**",
-      // Komponenty shadcn/ui są generowane — nie lintujemy kodu „vendorowego”.
+      // Komponenty i hooki shadcn/ui są generowane — nie lintujemy kodu „vendorowego”.
       "client/src/components/ui/**",
+      "client/src/hooks/use-toast.ts",
     ],
   },
   js.configs.recommended,
@@ -27,12 +28,11 @@ export default tseslint.config(
   },
   {
     rules: {
-      // TODO(etap 1–2): po usunięciu martwego kodu i `any` z handlerów podnieść do "error".
       "@typescript-eslint/no-unused-vars": [
-        "warn",
+        "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
     },
   },
   {

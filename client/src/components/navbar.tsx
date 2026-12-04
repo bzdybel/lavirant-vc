@@ -60,7 +60,7 @@ export default function Navbar() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3, duration: 0.5 }}
         >
-          {["Jak Grać", "O Grze", "Zawartość"].map((item, index) => (
+          {["Jak Grać", "O Grze", "Zawartość"].map((item) => (
             <motion.a
               key={item}
               href={`#${item.toLowerCase().replace(/\s+/g, '-')}`}
