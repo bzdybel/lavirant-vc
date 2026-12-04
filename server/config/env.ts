@@ -4,6 +4,8 @@ const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     PORT: z.coerce.number().int().positive().default(5000),
+    // Liczba reverse proxy (np. nginx) przed aplikacją; 0, gdy Node stoi bezpośrednio w sieci.
+    TRUST_PROXY: z.coerce.number().int().min(0).default(1),
     DATABASE_URL: z.string().url(),
     STRIPE_SECRET_KEY: z.string().min(1).optional(),
     STRIPE_PUBLISHABLE_KEY: z.string().min(1).optional(),

@@ -21,9 +21,9 @@ const linkClass = "text-white/70 hover:text-gold transition-colors block";
 
 function FooterHeading({ children }: { children: ReactNode }) {
   return (
-    <h3 className="font-display text-xl font-bold mb-8 inline-block text-gold-gradient">
+    <h2 className="font-display text-xl font-bold mb-8 inline-block text-gold-gradient">
       {children}
-    </h3>
+    </h2>
   );
 }
 

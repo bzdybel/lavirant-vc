@@ -4,6 +4,9 @@ import { cn } from "@/lib/utils";
 interface GlowImageProps {
   src: string;
   alt: string;
+  /** Wymiary pliku — przeglądarka rezerwuje miejsce, zanim obraz się wczyta (brak skoków układu). */
+  width: number;
+  height: number;
   /** `framed` — mocna ramka i poświata pod zdjęciem; `soft` — delikatna złota poświata. */
   variant?: "framed" | "soft";
   /** Dodatkowe elementy nakładane na zdjęcie (etykiety, odznaki). */
@@ -11,7 +14,14 @@ interface GlowImageProps {
 }
 
 /** Zdjęcie ze złotą poświatą — wspólny element sekcji obraz/tekst. */
-export function GlowImage({ src, alt, variant = "framed", children }: GlowImageProps) {
+export function GlowImage({
+  src,
+  alt,
+  width,
+  height,
+  variant = "framed",
+  children,
+}: GlowImageProps) {
   const framed = variant === "framed";
 
   return (
@@ -19,6 +29,10 @@ export function GlowImage({ src, alt, variant = "framed", children }: GlowImageP
       <img
         src={src}
         alt={alt}
+        width={width}
+        height={height}
+        loading="lazy"
+        decoding="async"
         className={cn(
           "w-full h-auto shadow-2xl",
           framed

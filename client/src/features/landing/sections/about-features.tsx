@@ -41,7 +41,12 @@ export function AboutFeatures() {
           className={i < features.length - 1 ? "gap-16 mb-32" : "gap-16"}
           contentClassName="text-center lg:text-left"
           media={
-            <GlowImage src={feature.image.src} alt={feature.image.alt}>
+            <GlowImage
+              src={feature.image.src}
+              alt={feature.image.alt}
+              width={feature.image.width}
+              height={feature.image.height}
+            >
               {feature.image.badge && (
                 <div className="absolute -bottom-5 -right-5 bg-gold text-navy font-bold py-3 px-6 rounded-full shadow-lg transform rotate-[-3deg]">
                   {feature.image.badge}

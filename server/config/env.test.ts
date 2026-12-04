@@ -5,7 +5,7 @@ const base = { DATABASE_URL: "postgres://u:p@localhost:5432/db" };
 
 describe("loadEnv", () => {
   it("ustawia wartości domyślne w dev", () => {
-    expect(loadEnv(base)).toMatchObject({ NODE_ENV: "development", PORT: 5000 });
+    expect(loadEnv(base)).toMatchObject({ NODE_ENV: "development", PORT: 5000, TRUST_PROXY: 1 });
   });
 
   it("wymaga DATABASE_URL", () => {

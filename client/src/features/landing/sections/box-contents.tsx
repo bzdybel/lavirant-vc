@@ -14,7 +14,13 @@ export function BoxContents() {
       id={sectionIds.contents}
       className="gap-20 mb-32 scroll-mt-24"
       media={
-        <GlowImage variant="soft" src={image.src} alt={image.alt}>
+        <GlowImage
+          variant="soft"
+          src={image.src}
+          alt={image.alt}
+          width={image.width}
+          height={image.height}
+        >
           <div className="absolute top-6 left-6 bg-navy-light/80 backdrop-blur-sm px-5 py-3 rounded-full border border-gold/20">
             <span className="text-gold font-medium">{image.label}</span>
           </div>

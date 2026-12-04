@@ -2,7 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { createApp } from "../app";
+import { createApp, type AppOptions } from "../app";
 import type { Product } from "../config/shop";
 import { MIGRATIONS_FOLDER, type Database } from "../db/client";
 import * as schema from "../db/schema";
@@ -54,10 +54,14 @@ export const TEST_PRODUCT: Product = {
 
 export const TEST_SHOP = { currency: "pln", shippingFee: 1500 };
 
-export async function createTestApp(db: Database, payments: PaymentGateway) {
+export async function createTestApp(db: Database, payments: PaymentGateway, options?: AppOptions) {
   const products = new StaticProductRepository([TEST_PRODUCT]);
   const orders = new DrizzleOrderRepository(db);
   const checkout = new CheckoutService(products, orders, payments, TEST_SHOP);
-  const app = await createApp({ products, payments, checkout, currency: TEST_SHOP.currency });
+  const app = await createApp(
+    { products, payments, checkout, currency: TEST_SHOP.currency },
+    undefined,
+    options,
+  );
   return { app, orders, payments };
 }

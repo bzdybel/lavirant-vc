@@ -15,7 +15,15 @@ export function GameplaySteps() {
       mediaSide="right"
       mobileFirst="media"
       className="gap-20 mb-32 scroll-mt-24"
-      media={<GlowImage variant="soft" src={image.src} alt={image.alt} />}
+      media={
+        <GlowImage
+          variant="soft"
+          src={image.src}
+          alt={image.alt}
+          width={image.width}
+          height={image.height}
+        />
+      }
     >
       <div className="relative">
         <AccentHeading>{title}</AccentHeading>

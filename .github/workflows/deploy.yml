@@ -34,6 +34,9 @@ jobs:
 
       - name: Build app
         run: bash build.sh
+        env:
+          # Adres strony dla podglądu linków (og:image, og:url): Settings → Variables → SITE_URL.
+          SITE_URL: ${{ vars.SITE_URL }}
 
       - name: Configure SSH
         run: |

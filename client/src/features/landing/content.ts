@@ -3,11 +3,12 @@ import { ArrowRight, Award, MessageCircle, MessageSquare, Users, Vote } from "lu
 
 /** Treść sekcji strony głównej. Komponenty sekcji tylko ją renderują. */
 
-const unsplash = (photoId: string, width: number, height: number) =>
-  `https://images.unsplash.com/photo-${photoId}?ixlib=rb-4.0.3&auto=format&fit=crop&w=${width}&h=${height}&q=80`;
-
-const BOX_PHOTO = "1610890716171-6b1bb98ffd09";
-const TABLE_PHOTO = "1582921017967-79d1cb6702ee";
+// Zdjęcia z Unsplash (licencja Unsplash), trzymane lokalnie w client/public/images.
+const image = (name: "box" | "table", width: number, height: number) => ({
+  src: `/images/${name}-${width}x${height}.webp`,
+  width,
+  height,
+});
 
 export const hero = {
   overline: "Odkryj",
@@ -20,7 +21,7 @@ export interface Feature {
   title: string;
   paragraphs: string[];
   highlights: { icon: LucideIcon; label: string }[];
-  image: { src: string; alt: string; badge?: string };
+  image: { src: string; width: number; height: number; alt: string; badge?: string };
 }
 
 /** Naprzemienne bloki „obraz + tekst” pod hero (sekcja „O grze”). */
@@ -36,7 +37,7 @@ export const features: Feature[] = [
       { icon: Award, label: "Zajmująca rozgrywka" },
     ],
     image: {
-      src: unsplash(BOX_PHOTO, 1200, 800),
+      ...image("box", 1200, 800),
       alt: "Gra planszowa Lavirant",
       badge: "Nowość 2025!",
     },
@@ -51,7 +52,7 @@ export const features: Feature[] = [
       { icon: Users, label: "Tajne głosowania" },
       { icon: Award, label: "Strategiczne wybory" },
     ],
-    image: { src: unsplash(TABLE_PHOTO, 1200, 800), alt: "Gracze przy stole" },
+    image: { ...image("table", 1200, 800), alt: "Gracze przy stole" },
   },
 ];
 
@@ -63,7 +64,7 @@ export const gameplay = {
 export const boxContents = {
   title: "Zawartość Pudełka",
   image: {
-    src: unsplash(BOX_PHOTO, 800, 800),
+    ...image("box", 800, 800),
     alt: "Pudełko gry Lavirant",
     label: "Zawartość pudełka",
   },
@@ -81,7 +82,7 @@ export const boxContents = {
 
 export const gameplaySteps = {
   title: "Jak Przebiega Rozgrywka",
-  image: { src: unsplash(TABLE_PHOTO, 800, 800), alt: "Gracze przy stole" },
+  image: { ...image("table", 800, 800), alt: "Gracze przy stole" },
   goal: "Celem gry jest dotarcie do mety jako pierwszy!",
   steps: [
     {

@@ -47,6 +47,14 @@ describe("App routing (smoke)", () => {
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
   });
 
+  it("ma link „Przejdź do treści” prowadzący do <main>", () => {
+    renderAt("/");
+
+    const skip = screen.getByRole("link", { name: "Przejdź do treści" });
+    const main = screen.getByRole("main");
+    expect(skip).toHaveAttribute("href", `#${main.id}`);
+  });
+
   it("linkuje CTA „Zamów teraz” do /checkout", async () => {
     renderAt("/");
 

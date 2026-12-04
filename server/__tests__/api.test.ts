@@ -172,6 +172,64 @@ describe("GET /api/checkout/status/:paymentIntentId", () => {
   });
 });
 
+describe("bezpieczeństwo HTTP", () => {
+  it("ustawia nagłówki bezpieczeństwa z CSP dopuszczającym Stripe", async () => {
+    const res = await request(app).get("/api/products");
+
+    expect(res.headers["x-powered-by"]).toBeUndefined();
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["content-security-policy"]).toContain(
+      "script-src 'self' https://js.stripe.com",
+    );
+    expect(res.headers["content-security-policy"]).toContain("frame-src https://js.stripe.com");
+  });
+
+  it("ogranicza liczbę startów płatności z jednego IP (429 w formacie API)", async () => {
+    const { app } = await createTestApp(db, payments, {
+      limits: { startCheckout: 2, checkoutStatus: 100 },
+    });
+    const start = () =>
+      request(app).post("/api/checkout").send({ productSlug: "lavirant", quantity: 1 });
+
+    expect((await start()).status).toBe(201);
+    expect((await start()).status).toBe(201);
+    const limited = await start();
+    expect(limited.status).toBe(429);
+    expect(limited.body).toEqual({ message: "Too many requests, please try again later" });
+    expect(payments.created).toHaveLength(2);
+  });
+
+  it("liczy limit osobno dla każdego klienta za proxy", async () => {
+    const { app } = await createTestApp(db, payments, {
+      trustProxy: 1,
+      limits: { startCheckout: 1, checkoutStatus: 100 },
+    });
+    const start = (ip: string) =>
+      request(app)
+        .post("/api/checkout")
+        .set("x-forwarded-for", ip)
+        .send({ productSlug: "lavirant", quantity: 1 });
+
+    expect((await start("203.0.113.1")).status).toBe(201);
+    expect((await start("203.0.113.1")).status).toBe(429);
+    expect((await start("203.0.113.2")).status).toBe(201);
+  });
+
+  it("nie ogranicza webhooka Stripe", async () => {
+    const { app } = await createTestApp(db, payments, {
+      limits: { startCheckout: 1, checkoutStatus: 1 },
+    });
+    for (let i = 0; i < 3; i++) {
+      const res = await request(app)
+        .post("/api/stripe/webhook")
+        .set("content-type", "application/json")
+        .set("stripe-signature", TEST_SIGNATURE)
+        .send(JSON.stringify({ type: "ignored" }));
+      expect(res.status).toBe(200);
+    }
+  });
+});
+
 it("zwraca JSON 404 dla nieznanej ścieżki API", async () => {
   const res = await request(app).get("/api/nie-ma");
   expect(res.status).toBe(404);

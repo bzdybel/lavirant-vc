@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { PageLayout } from "@/components/layout/page-layout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 
 interface CheckoutShellProps {
   title: string;
@@ -18,7 +18,7 @@ export function CheckoutShell({ title, description, before, children }: Checkout
         {before}
         <Card>
           <CardHeader>
-            <CardTitle>{title}</CardTitle>
+            <h1 className="text-2xl font-semibold leading-none tracking-tight">{title}</h1>
             {description && <CardDescription>{description}</CardDescription>}
           </CardHeader>
           <CardContent>{children}</CardContent>

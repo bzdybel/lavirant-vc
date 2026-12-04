@@ -37,14 +37,19 @@ async function main() {
   });
 
   const server = createServer();
-  const app = await createApp({ products, payments, checkout, currency: CURRENCY }, async (app) => {
-    if (env.NODE_ENV === "development") {
-      const { setupVite } = await import("./vite");
-      await setupVite(app, server);
-    } else {
-      serveStatic(app);
-    }
-  });
+  const isDev = env.NODE_ENV === "development";
+  const app = await createApp(
+    { products, payments, checkout, currency: CURRENCY },
+    async (app) => {
+      if (isDev) {
+        const { setupVite } = await import("./vite");
+        await setupVite(app, server);
+      } else {
+        serveStatic(app);
+      }
+    },
+    { csp: !isDev, trustProxy: env.TRUST_PROXY },
+  );
   server.on("request", app);
 
   server.listen({ port: env.PORT, host: "0.0.0.0" }, () => {
