@@ -5,6 +5,7 @@ import { orders, type NewOrder, type Order, type OrderStatus } from "../../db/sc
 export interface OrderRepository {
   create(order: NewOrder): Promise<Order>;
   findById(id: number): Promise<Order | undefined>;
+  findByPaymentIntent(paymentIntentId: string): Promise<Order | undefined>;
   /** Ustawia status zamówienia powiązanego z płatnością. Zamówienia opłaconego nie zmienia. */
   updateStatusByPaymentIntent(
     paymentIntentId: string,
@@ -22,6 +23,14 @@ export class DrizzleOrderRepository implements OrderRepository {
 
   async findById(id: number) {
     const [order] = await this.db.select().from(orders).where(eq(orders.id, id));
+    return order;
+  }
+
+  async findByPaymentIntent(paymentIntentId: string) {
+    const [order] = await this.db
+      .select()
+      .from(orders)
+      .where(eq(orders.paymentIntentId, paymentIntentId));
     return order;
   }
 

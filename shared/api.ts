@@ -34,6 +34,14 @@ export interface CheckoutSessionDto {
   summary: OrderSummaryDto;
 }
 
+export type OrderStatus = "pending" | "paid" | "failed";
+
+/** Stan zamówienia po płatności. Status zmienia tylko webhook Stripe. */
+export interface CheckoutStatusDto {
+  orderId: number;
+  status: OrderStatus;
+}
+
 export interface ApiErrorDto {
   message: string;
 }

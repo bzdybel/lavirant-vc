@@ -150,6 +150,28 @@ describe("POST /api/stripe/webhook", () => {
   });
 });
 
+describe("GET /api/checkout/status/:paymentIntentId", () => {
+  it("zwraca status zamówienia zmieniany przez webhook", async () => {
+    const { body } = await request(app)
+      .post("/api/checkout")
+      .send({ productSlug: "lavirant", quantity: 1 });
+
+    const before = await request(app).get("/api/checkout/status/pi_fake_1");
+    expect(before.status).toBe(200);
+    expect(before.body).toEqual({ orderId: body.orderId, status: "pending" });
+
+    await sendWebhook({ type: "payment_succeeded", paymentIntentId: "pi_fake_1" });
+    const after = await request(app).get("/api/checkout/status/pi_fake_1");
+    expect(after.body).toEqual({ orderId: body.orderId, status: "paid" });
+  });
+
+  it.each(["pi_nieznany", "nie-pi", "pi_%27%20OR%201%3D1"])("zwraca 404 dla %s", async (id) => {
+    const res = await request(app).get(`/api/checkout/status/${id}`);
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ message: "Order not found" });
+  });
+});
+
 it("zwraca JSON 404 dla nieznanej ścieżki API", async () => {
   const res = await request(app).get("/api/nie-ma");
   expect(res.status).toBe(404);

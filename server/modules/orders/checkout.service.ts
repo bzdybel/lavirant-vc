@@ -1,4 +1,4 @@
-import type { CheckoutRequest, CheckoutSessionDto } from "@shared/api";
+import type { CheckoutRequest, CheckoutSessionDto, CheckoutStatusDto } from "@shared/api";
 import { NotFoundError } from "../../http/errors";
 import type { PaymentEvent, PaymentGateway } from "../payments/payment.gateway";
 import type { ProductRepository } from "../products/product.repository";
@@ -56,6 +56,13 @@ export class CheckoutService {
         currency,
       },
     };
+  }
+
+  /** Status zamówienia dla strony potwierdzenia; identyfikator płatności zna tylko kupujący. */
+  async getStatus(paymentIntentId: string): Promise<CheckoutStatusDto> {
+    const order = await this.orders.findByPaymentIntent(paymentIntentId);
+    if (!order) throw new NotFoundError("Order not found");
+    return { orderId: order.id, status: order.status };
   }
 
   /** Jedyne miejsce zmiany statusu zamówienia — wyłącznie na podstawie zweryfikowanego zdarzenia. */

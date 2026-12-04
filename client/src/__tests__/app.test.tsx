@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CheckoutSessionDto } from "@shared/api";
 import App from "@/App";
+import { queryClient } from "@/lib/queryClient";
 import { mainNav } from "@/config/site";
 
 // Stripe ładuje zewnętrzny skrypt — w testach podmieniamy go na proste atrapy.
@@ -24,12 +25,13 @@ function mockFetch(status: number, body: unknown) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  queryClient.clear();
 });
 
 function renderAt(path: string) {
-  const { hook } = memoryLocation({ path });
+  const { hook, searchHook } = memoryLocation({ path });
   return render(
-    <Router hook={hook}>
+    <Router hook={hook} searchHook={searchHook}>
       <App />
     </Router>,
   );
@@ -75,8 +77,20 @@ describe("App routing (smoke)", () => {
     mockFetch(503, { message: "Payments are not configured" });
     renderAt("/checkout");
 
-    expect(await screen.findByText("Checkout Unavailable")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Return to Home" })).toBeInTheDocument();
+    expect(await screen.findByText("Płatność jest chwilowo niedostępna")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Wróć na stronę główną" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+  });
+
+  it("po błędzie „Spróbuj ponownie” rozpoczyna płatność jeszcze raz", async () => {
+    mockFetch(503, { message: "Payments are not configured" });
+    renderAt("/checkout");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Spróbuj ponownie" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("button", { name: "Spróbuj ponownie" })).toBeInTheDocument();
   });
 
   it("wyświetla na /checkout kwoty wyliczone przez serwer", async () => {
@@ -103,12 +117,19 @@ describe("App routing (smoke)", () => {
     renderAt("/checkout");
 
     expect(await screen.findByTestId("payment-element")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Pay 115,00\s*zł/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Zapłać 115,00\s*zł/ })).toBeInTheDocument();
     expect(screen.getByText(/^15,00\s*zł$/)).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith(
       "/api/checkout",
       expect.objectContaining({ body: JSON.stringify({ productSlug: "lavirant", quantity: 1 }) }),
     );
+  });
+
+  it("zaczyna płatność tylko raz na wejście na /checkout", async () => {
+    mockFetch(503, { message: "x" });
+    renderAt("/checkout");
+    await screen.findByText("Płatność jest chwilowo niedostępna");
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("renderuje 404 dla nieznanej ścieżki", async () => {
@@ -119,5 +140,43 @@ describe("App routing (smoke)", () => {
       "href",
       "/",
     );
+  });
+});
+
+describe("/checkout/success", () => {
+  it("potwierdza opłacone zamówienie na podstawie statusu z serwera", async () => {
+    mockFetch(200, { orderId: 42, status: "paid" });
+    renderAt("/checkout/success?payment_intent=pi_1&redirect_status=succeeded");
+
+    expect(await screen.findByText("Dziękujemy za zamówienie!")).toBeInTheDocument();
+    expect(screen.getByText(/zamówienie nr 42/)).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith("/api/checkout/status/pi_1", expect.anything());
+  });
+
+  it("czeka na webhook, gdy zamówienie jest jeszcze pending", async () => {
+    mockFetch(200, { orderId: 42, status: "pending" });
+    renderAt("/checkout/success?payment_intent=pi_1");
+
+    expect(await screen.findByText("Potwierdzamy płatność")).toBeInTheDocument();
+    expect(screen.queryByText("Dziękujemy za zamówienie!")).toBeNull();
+  });
+
+  it("pokazuje błąd i link do ponowienia, gdy płatność się nie udała", async () => {
+    mockFetch(200, { orderId: 42, status: "pending" });
+    renderAt("/checkout/success?payment_intent=pi_1&redirect_status=failed");
+
+    expect(await screen.findByText("Płatność nie powiodła się")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Spróbuj ponownie" })).toHaveAttribute(
+      "href",
+      "/checkout",
+    );
+  });
+
+  it("nie odpytuje serwera bez identyfikatora płatności", () => {
+    mockFetch(200, {});
+    renderAt("/checkout/success");
+
+    expect(screen.getByText("Brak informacji o płatności")).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
