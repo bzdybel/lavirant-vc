@@ -5,7 +5,7 @@ import Footer from "@/components/footer";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-background">
+    <div className="min-h-screen">
       <Navbar />
       <HeroSection />
       <HowToPlay />

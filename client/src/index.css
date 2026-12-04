@@ -2,10 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&display=swap');
-
 :root {
-  /* Granatowa i złota paleta kolorów */
+  /* Zmienne motywu shadcn/ui (karty, inputy, przyciski) */
   --background: 0 0% 100%;
   --foreground: 230 75% 15%;
   --muted: 230 30% 95%;
@@ -16,9 +14,9 @@
   --card-foreground: 230 75% 15%;
   --border: 230 30% 90%;
   --input: 230 30% 90%;
-  --primary: 230 75% 15%;  /* Ciemny granat #101538 */
+  --primary: 230 75% 15%; /* navy */
   --primary-foreground: 230 10% 95%;
-  --secondary: 45 90% 57%; /* Złoty #f7cb2c */
+  --secondary: 45 90% 57%; /* gold */
   --secondary-foreground: 45 100% 20%;
   --accent: 230 75% 60%;
   --accent-foreground: 0 0% 100%;
@@ -28,149 +26,64 @@
   --radius: 0.5rem;
 }
 
-
 @layer base {
   * {
     @apply border-border;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply font-sans antialiased bg-background text-foreground;
-    background-color: #101538;
-    color: white;
+    @apply font-sans antialiased bg-navy text-white;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Playfair Display', serif;
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-display;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: theme("colors.slate.200");
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: theme("colors.slate.500");
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: theme("colors.slate.600");
   }
 }
 
-@layer components {
-  /* Gradienty i efekty */
-  .gold-gradient {
-    background: linear-gradient(120deg, #f7cb2c, #e69211);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    display: inline-block;
-  }
-
-  .navy-gold-gradient {
-    background: linear-gradient(135deg, #101538, #192056, #101538);
-  }
-
-  .navy-gold-gradient-text {
-    background: linear-gradient(135deg, #f7cb2c, #e69211);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    display: inline-block;
-  }
-
-  .gold-shine {
-    position: relative;
-    overflow: hidden;
-  }
-
-  .gold-shine::after {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background: linear-gradient(
+@layer utilities {
+  /* Złoty gradient tekstu — nagłówki i logo */
+  .text-gold-gradient {
+    background-image: linear-gradient(
       to right,
-      rgba(255, 255, 255, 0) 0%,
-      rgba(255, 255, 255, 0.3) 50%,
-      rgba(255, 255, 255, 0) 100%
+      theme("colors.gold.DEFAULT"),
+      theme("colors.gold.dark")
     );
-    transform: rotate(30deg);
-    animation: shine 4s infinite linear;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
 
-  /* Rozszerzone efekty */
-  .bg-navy-texture {
-    background-color: #101538;
-    background-image: url('https://www.transparenttextures.com/patterns/dark-leather.png');
-    position: relative;
+  .bg-gradient-radial {
+    background-image: radial-gradient(ellipse at center, var(--tw-gradient-stops));
   }
-  
-  .bg-navy-gradient {
-    background: linear-gradient(135deg, #0c102e, #101538, #192056);
-  }
-  
-  .text-gold {
-    color: #f7cb2c;
-  }
-  
-  .border-gold {
-    border-color: #f7cb2c;
-  }
-  
-  .gold-blur {
-    filter: drop-shadow(0 0 10px rgba(247, 203, 44, 0.5));
-  }
-  
-  .btn-gold {
-    background-color: #f7cb2c;
-    color: #101538;
-    position: relative;
-    transition: all 0.3s ease;
-    overflow: hidden;
-  }
-  
-  .btn-gold:hover {
-    background-color: #e69211;
-  }
-  
-  .gold-pulse {
-    animation: goldPulse 4s infinite alternate;
-  }
-  
-  @keyframes goldPulse {
-    0%, 100% {
-      filter: drop-shadow(0 0 2px rgba(247, 203, 44, 0.3));
-    }
-    50% {
-      filter: drop-shadow(0 0 10px rgba(247, 203, 44, 0.7));
-    }
-  }
-}
 
-/* Animacje */
-@keyframes shine {
-  0% {
-    transform: translateX(-100%) rotate(30deg);
+  .bg-leather {
+    background-image: url("https://www.transparenttextures.com/patterns/dark-leather.png");
   }
-  100% {
-    transform: translateX(100%) rotate(30deg);
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Efekty dla gradientów radiacyjnych */
-.bg-gradient-radial {
-  background: radial-gradient(ellipse at center, var(--tw-gradient-from) 0%, var(--tw-gradient-to) 100%);
-}
-
-.bg-gradient-conic {
-  background: conic-gradient(from 0deg at 50% 50%, var(--tw-gradient-from) 0%, var(--tw-gradient-to) 100%);
 }

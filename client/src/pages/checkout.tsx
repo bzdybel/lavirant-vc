@@ -82,7 +82,7 @@ const CheckoutForm = ({ summary }: { summary: OrderSummaryDto }) => {
       <Button 
         type="submit" 
         disabled={!stripe || isProcessing} 
-        className="w-full bg-primary-900 hover:bg-primary-700"
+        className="w-full"
       >
         {isProcessing ? "Processing..." : `Pay ${price(summary.total)}`}
       </Button>
